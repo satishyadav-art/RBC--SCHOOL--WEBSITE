@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | RBC PUBLIC SCHOOL</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; margin: 0; padding: 0;}
+        .header { background: #1e3a8a; color: white; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center;}
+        .container { max-width: 1000px; margin: 2rem auto; padding: 0 1rem; }
+        .card { background: white; border-radius: 10px; padding: 2rem; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 2rem; }
+        h2 { border-bottom: 2px solid #e2e8f0; padding-bottom: 0.5rem; margin-top: 0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        th, td { padding: 0.75rem; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        th { background: #f8fafc; color: #475569; }
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 600; }
+        .btn { background: #3b82f6; color: white; border: none; padding: 0.5rem 1rem; border-radius: 5px; cursor: pointer; }
+        .btn:hover { background: #1e3a8a; }
+        nav a {color: white; text-decoration: none; font-weight: bold;}
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>RBC Admin Dashboard</h1>
+        <nav><a href="/">View Live Site</a></nav>
+    </div>
+    
+    <div class="container">
+        <!-- Submissions Table -->
+        <div class="card">
+            <h2>Admissions Applications</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Name</th>
+                        <th>Class</th>
+                        <th>Aadhar No.</th>
+                        <th>Mobile</th>
+                    </tr>
+                </thead>
+                <tbody id="submissions-body">
+                    <tr><td colspan="5">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Slider Upload -->
+        <div class="card">
+            <h2>Update Background Slideshow</h2>
+            <p style="color: #64748b; margin-bottom: 1rem;">Upload a new village background photo. It will update live on the website.</p>
+            <form id="upload-form">
+                <div class="form-group">
+                    <label>Select Background Slot to Replace</label>
+                    <select id="image-slot" required style="padding: 0.5rem; width: 200px;">
+                        <option value="1">Background 1</option>
+                        <option value="2">Background 2</option>
+                        <option value="3">Background 3</option>
+                        <option value="4">Background 4</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Upload Image File (.png, .jpg)</label>
+                    <input type="file" id="image-file" accept="image/*" required>
+                </div>
+                <button type="submit" class="btn">Update Background</button>
+            </form>
+            <div id="upload-status" style="margin-top: 1rem; color: green; display: none;">Successfully Updated! Refreshing caches...</div>
+        </div>
+    </div>
+
+    <script>
+        // Load Applications
+        fetch('/admin/submissions')
+            .then(res => res.json())
+            .then(data => {
+                const tbody = document.getElementById('submissions-body');
+                if (data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5">No submissions yet.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = '';
+                data.forEach(app => {
+                    tbody.innerHTML += `<tr>
+                        <td>${new Date(app.date_submitted).toLocaleString()}</td>
+                        <td>${app.name}</td>
+                        <td>${app.class_name}</td>
+                        <td>${app.aadhar}</td>
+                        <td>${app.mobile}</td>
+                    </tr>`;
+                });
+            });
+
+        // Handle Image Upload
+        document.getElementById('upload-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData();
+            formData.append('index', document.getElementById('image-slot').value);
+            formData.append('image', document.getElementById('image-file').files[0]);
+
+            fetch('/admin/upload', {
+                method: 'POST',
+                body: formData
+            }).then(res => res.json())
+              .then(data => {
+                  if(data.success) {
+                      document.getElementById('upload-status').style.display = 'block';
+                      setTimeout(() => { document.getElementById('upload-status').style.display = 'none'; }, 3000);
+                  } else {
+                      alert('Upload failed: ' + data.error);
+                  }
+              });
+        });
+    </script>
+</body>
+</html>
